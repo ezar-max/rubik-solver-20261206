@@ -9,11 +9,16 @@ import { initTables, solve } from './twophase.mjs';
 
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const SEARCH_NODES = 20_000_000;
 initTables();
 for (const id of readdirSync(I).sort()) {
   const cube = Cube.fromFacelets(readFileSync(join(I, id, 'cube.txt'), 'utf8').trim());
   if (cube === null) throw new Error(`${id}/cube.txt names no cube`);
-  const { moves } = solve(cube, { maxLength: 22, first: true });
+  const initial = solve(cube, { maxLength: 22, first: true });
+  const improved = initial.moves
+    ? solve(cube, { maxLength: initial.moves.length - 1, nodes: SEARCH_NODES })
+    : null;
+  const moves = improved?.moves ?? initial.moves ?? [];
   mkdirSync(join(O, id), { recursive: true });
   writeFileSync(join(O, id, 'solution.txt'), (moves ?? []).map(moveName).join(' ') + '\n');
 }
